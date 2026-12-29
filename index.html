@@ -21,7 +21,7 @@ h2{font-size:22px;line-height:1.2;margin:32px 0 12px}
 <meta name="robots" content="noindex">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Dieta"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#145c2d">
-<link rel="apple-touch-icon" href="icona.png"><link rel="icon" href="icona.png"></head><body>
+<link rel="apple-touch-icon" href="ciotola.png"><link rel="icon" href="ciotola.png"></head><body>
 <style>
 header{background:var(--field);color:#fff;padding:calc(20px + env(safe-area-inset-top)) 0 20px}
 h1{font-size:17px;font-weight:600;margin:0;display:flex;justify-content:space-between;gap:12px}
@@ -37,7 +37,7 @@ h1{font-size:17px;font-weight:600;margin:0;display:flex;justify-content:space-be
 <header><div class="w"><h1><span>La mia dieta</span><span id="st" role="status">Carico…</span></h1>
 <p id="now">&nbsp;</p><p id="nowf"></p><div id="day" aria-hidden="true"></div><div class="h"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div></div></header>
 <style>
-#sync{background:var(--well);border-radius:14px;padding:16px;margin-top:20px}#sync p{margin:0 0 12px}
+#sync{background:var(--well);border-radius:14px;padding:16px;margin-top:32px}#sync p{margin:0 0 12px}
 .g{display:grid;grid-template-columns:2fr 1.4fr 1fr;gap:10px}
 .m{background:var(--well);border-radius:16px;padding:16px;margin-bottom:14px}
 .t{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:10px 0}
@@ -50,6 +50,11 @@ h1{font-size:17px;font-weight:600;margin:0;display:flex;justify-content:space-be
 .r{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .del{color:var(--red)}.warn{color:var(--red);font-size:14px;margin:0 0 10px}
 .a{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
+#tabs{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;position:sticky;top:0;background:var(--bg);padding:calc(8px + env(safe-area-inset-top)) 0 8px;z-index:2}
+#tabs button{padding:4px 0;height:54px;line-height:1.15;font-weight:600}#tabs small{display:block;font-weight:400;font-size:13px}#tabs .today{border:2px solid var(--green)}#tabs [aria-pressed=true]{background:var(--green);color:var(--on)}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:12px 0}.dh h2{margin:0;font-size:28px;scroll-margin-top:calc(76px + env(safe-area-inset-top))}.cf{width:auto}
+.mh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:10px}h3{margin:0;font-size:19px;overflow-wrap:anywhere}.mh span,.hint{color:var(--gray);font-size:15px;white-space:nowrap}.hint{margin:0}
+.ask{margin:0 0 10px;color:var(--gray)}details{margin-top:8px}summary{min-height:44px;line-height:44px;color:var(--gray);cursor:pointer}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));max-width:480px;margin:auto;background:var(--ink);color:var(--bg);border-radius:12px;padding:6px 6px 6px 16px;display:flex;align-items:center;justify-content:space-between}
 #toast button{border:0;font-weight:600}
 footer{height:110px}
@@ -57,15 +62,18 @@ footer{height:110px}
 </style>
 <main class="w" id="app" hidden>
 <div id="inst" class="m" style="margin-top:20px" hidden><b>Prima installa l'app</b><p style="margin:6px 0 0">In Safari tocca Condividi, poi Aggiungi alla schermata Home. Inserisci la dieta solo dopo, dalla nuova icona: quello che scrivi qui in Safari non passa all'app.</p></div>
+<h2>I tuoi pasti</h2>
+<div id="tabs" role="group" aria-label="Giorno"></div>
+<div class="dh"><h2 id="dn"></h2><span id="cd"></span></div>
+<div id="ms"></div>
+<div class="r"><button class="p" id="nx"></button><button id="add">Aggiungi un pasto</button></div>
+<datalist id="known"></datalist>
 <div id="sync"><p id="syt"></p><button class="p" id="cp">Copia il messaggio per Claude</button></div>
 <h2>Piano</h2>
 <div class="g"><label>Nome<input id="pn" maxlength="24"></label><label>Inizia il<input id="pf" type="date"></label><label>Settimane<input id="pw" type="number" inputmode="numeric" min="1" max="52"></label></div>
 <p id="pi"></p>
-<h2>Pasti</h2>
-<div id="ms"></div>
-<button class="p" id="add">Aggiungi pasto</button>
 <h2>Nuovo piano</h2>
-<p>Quando la dieta cambia, archivia quella attuale. Puoi ripartire da una copia oppure tenere solo pasti e orari.</p>
+<p>Quando la dieta cambia, archivia quella attuale. Puoi ripartire da una copia oppure tenere solo i pasti e gli orari.</p>
 <div class="r"><button id="nc">Archivia e copia</button><button id="ne">Archivia e svuota gli alimenti</button></div>
 <div id="old"></div>
 <h2>Copia di sicurezza</h2>
@@ -74,58 +82,76 @@ footer{height:110px}
 </main><footer></footer>
 <div id="toast" hidden><span></span><button>Annulla</button></div>
 <script>{
-const WIDGET='https://claude.ai/artifact/PnvYScQ5Bp4oMrUt5k7h1x',$=i=>document.getElementById(i),uid=()=>Math.random().toString(36).slice(2,8);
-const D=[[1,'L','lunedì'],[2,'M','martedì'],[3,'M','mercoledì'],[4,'G','giovedì'],[5,'V','venerdì'],[6,'S','sabato'],[0,'D','domenica']],U=['g','ml','pz','cucchiai','cucchiaini','tazze','fette','q.b.'];
+const $=i=>document.getElementById(i),uid=()=>Math.random().toString(36).slice(2,8);
+const D=[1,2,3,4,5,6,0],S={1:'L',2:'M',3:'M',4:'G',5:'V',6:'S',0:'D'},N={1:'lunedì',2:'martedì',3:'mercoledì',4:'giovedì',5:'venerdì',6:'sabato',0:'domenica'},U=['g','ml','pz','cucchiai','cucchiaini','tazze','fette','q.b.'];
 const K='dieta-v1',kv={get(k){try{return JSON.parse(localStorage.getItem(K+k))}catch{return null}},set(k,v){localStorage.setItem(K+k,JSON.stringify(v))}};
-let plan=null,synced=null,timer,dirty=false;
-const el=(t,p={},...k)=>{const e=document.createElement(t);for(const a in p)a in e&&a!=='list'?e[a]=p[a]:e.setAttribute(a,p[a]);e.append(...k);return e};
-const mins=s=>{const [h,m]=(s||'0:0').split(':').map(Number);return h*60+m};
-const hm=s=>s.replace(/^0/,'');
+let plan=null,synced=null,timer,dirty=false,day=new Date().getDay();const open=new Set();
+const el=(t,p={},...k)=>{const e=document.createElement(t);for(const a in p)a in e&&a!=='list'?e[a]=p[a]:e.setAttribute(a,p[a]);e.append(...k.filter(x=>x!=null));return e};
+const cap=s=>s[0].toUpperCase()+s.slice(1),copy=x=>JSON.parse(JSON.stringify(x)),fresh=l=>copy(l).map(f=>({...f,id:uid()}));
+const mins=s=>{const [h,m]=(s||'0:0').split(':').map(Number);return h*60+m},hm=s=>s.replace(/^0/,'');
 const qty=f=>f.u==='q.b.'?'q.b.':f.q?f.q+' '+f.u:'';
-// una fascia che passa la mezzanotte appartiene al giorno in cui inizia
-const active=(m,d,t)=>{const s=mins(m.start),e=mins(m.end);return e>s?m.days.includes(d)&&t>=s&&t<e:(m.days.includes(d)&&t>=s)||(m.days.includes((d+6)%7)&&t<e)};
-const feed=()=>({name:plan.name.trim().slice(0,24),from:plan.from||'',weeks:+plan.weeks||0,meals:[...plan.meals].filter(m=>m.name.trim()&&m.days.length).sort((a,b)=>mins(a.start)-mins(b.start)).map(m=>({name:m.name.trim(),start:m.start,end:m.end,days:[...m.days].sort().join(''),foods:m.foods.filter(f=>f.n.trim()).map(f=>({n:f.n.trim(),q:qty(f)}))}))});
-const head=()=>{const n=new Date(),d=n.getDay(),t=n.getHours()*60+n.getMinutes(),l=[...plan.meals].sort((a,b)=>mins(a.start)-mins(b.start)),on=l.find(m=>active(m,d,t)),nx=l.find(m=>m.days.includes(d)&&mins(m.start)>t),m=on||nx;
+// Un pasto: nome e orari uguali tutta la settimana, alimenti per giorno (foods[0] domenica ... foods[6] sabato), off = giorni senza.
+const has=(m,d)=>!m.off.includes(d),full=(m,d)=>m.foods[d].some(f=>f.n.trim());
+const sorted=()=>[...plan.meals].sort((a,b)=>mins(a.start)-mins(b.start));
+const at=(m,d,t)=>{const s=mins(m.start),e=mins(m.end);return e>s?has(m,d)&&t>=s&&t<e:(has(m,d)&&t>=s)||(has(m,(d+6)%7)&&t<e)};
+// Per il widget: i giorni con gli stessi alimenti stanno insieme.
+const feed=()=>({name:plan.name.trim().slice(0,24),from:plan.from||'',weeks:+plan.weeks||0,meals:sorted().filter(m=>m.name.trim()).flatMap(m=>{const g=new Map();for(let d=0;d<7;d++)if(has(m,d)){const f=m.foods[d].filter(f=>f.n.trim()).map(f=>({n:f.n.trim(),q:qty(f)})),k=JSON.stringify(f);g.has(k)?g.get(k).days+=d:g.set(k,{name:m.name.trim(),start:m.start,end:m.end,days:''+d,foods:f})}return[...g.values()]})});
+const head=()=>{const n=new Date(),d=n.getDay(),t=n.getHours()*60+n.getMinutes(),l=sorted(),on=l.find(m=>at(m,d,t)),nx=l.find(m=>has(m,d)&&mins(m.start)>t),m=on||nx,fd=on&&!(has(on,d)&&t>=mins(on.start))?(d+6)%7:d;
  $('now').textContent=on?on.name:nx?nx.name+' alle '+hm(nx.start):'Per oggi hai finito';
- $('nowf').textContent=m?m.foods.filter(f=>f.n).map(f=>f.n+' '+qty(f)).join(', ')||'Nessun alimento':'';
- $('day').replaceChildren(...l.filter(m=>m.days.includes(d)).flatMap(m=>{const s=mins(m.start),e=mins(m.end);return(e>s?[[s,e]]:[[s,1440],[0,e]]).map(([a,b])=>{const i=el('i',{className:m===on?'on':''});i.style.left=a/14.4+'%';i.style.width=(b-a)/14.4+'%';return i})}),Object.assign(el('b'),{style:'left:'+t/14.4+'%'}));
+ $('nowf').textContent=m?m.foods[fd].filter(f=>f.n).map(f=>f.n+' '+qty(f)).join(', ')||'Ancora da inserire':'';
+ $('day').replaceChildren(...l.filter(m=>has(m,d)).flatMap(m=>{const s=mins(m.start),e=mins(m.end);return(e>s?[[s,e]]:[[s,1440],[0,e]]).map(([a,b])=>{const i=el('i',{className:m===on?'on':''});i.style.left=a/14.4+'%';i.style.width=(b-a)/14.4+'%';return i})}),el('b',{style:'left:'+t/14.4+'%'}));
  let s='';if(plan.from&&+plan.weeks){const e=new Date(plan.from+'T00:00');e.setDate(e.getDate()+plan.weeks*7);const k=Math.round((e-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/864e5);s=k>0?'Prossimo aggiornamento il '+e.toLocaleDateString('it-IT',{day:'numeric',month:'long'})+(k===1?', domani.':', tra '+k+' giorni.'):'È ora di aggiornare il piano.'}$('pi').textContent=s;
- const same=synced===JSON.stringify(feed());$('syt').textContent=same?'Messaggio copiato. Incollalo in una chat con Claude per aggiornare il widget.':'Per portare questo piano sul widget, copia il messaggio e incollalo in una chat con Claude. Serve internet.';$('cp').textContent=same?'Copia di nuovo':'Copia il messaggio per Claude'};
-const save=()=>{dirty=true;$('st').textContent='Salvo…';clearTimeout(timer);timer=setTimeout(push,250);head()};
+ const j=JSON.stringify(feed()),same=synced===j;$('syt').textContent=new Blob([j]).size>15000?'Il piano è troppo lungo per il widget: accorcia qualche nome.':same?'Messaggio copiato. Incollalo in una chat con Claude per aggiornare il widget.':'Quando hai finito tutta la settimana, copia il messaggio e incollalo in una chat con Claude per aggiornare il widget. Serve internet.';$('cp').textContent=same?'Copia di nuovo':'Copia il messaggio per Claude';tabs()};
+const tabs=()=>{const today=new Date().getDay();$('tabs').replaceChildren(...D.map(d=>{const l=plan.meals.filter(m=>has(m,d)),n=l.filter(m=>full(m,d)).length,ok=n===l.length&&n>0;return el('button',{'aria-label':cap(N[d])+(d===today?', oggi':'')+', '+n+' pasti su '+l.length+' inseriti','aria-pressed':String(d===day),className:d===today?'today':'',onclick(){day=d;draw()}},S[d],el('small',{},ok?'✓':n+'/'+l.length))}))};
 const push=()=>{clearTimeout(timer);if(!dirty)return;try{kv.set('piano',plan);dirty=false;$('st').textContent='Salvato'}catch{$('st').textContent='Memoria piena, non salvato'}};
 addEventListener('pagehide',push);document.addEventListener('visibilitychange',()=>document.hidden?push():plan&&head());
+const save=()=>{dirty=true;$('st').textContent='Salvo…';clearTimeout(timer);timer=setTimeout(push,250);head()};
 let tt;const undo=(msg,back)=>{const b=$('toast');b.firstChild.textContent=msg;b.hidden=false;b.lastChild.onclick=()=>{back();b.hidden=true;draw();save()};clearTimeout(tt);tt=setTimeout(()=>b.hidden=true,7000)};
-const cut=(l,o,msg)=>{const i=l.indexOf(o);l.splice(i,1);draw();save();undo(msg,()=>l.splice(i,0,o))};
-const food=(m,f)=>{const q=el('input',{value:f.q,inputMode:'decimal','aria-label':'Quantità',placeholder:'0',maxLength:6,oninput(){f.q=this.value.trim();save()}});q.disabled=f.u==='q.b.';
- return el('div',{className:'f'},el('input',{value:f.n,maxLength:40,placeholder:'Alimento','aria-label':'Alimento',id:'f'+f.id,oninput(){f.n=this.value;save()}}),q,el('select',{'aria-label':'Unità',onchange(){f.u=this.value;q.disabled=f.u==='q.b.';save()}},...U.map(u=>el('option',{value:u,selected:u===f.u},u))),el('button',{className:'x','aria-label':'Togli '+(f.n||'alimento'),onclick(){cut(m.foods,f,'Alimento tolto')}},'×'))};
-const meal=m=>{const w=el('p',{className:'warn'}),chk=()=>{const o=plan.meals.find(x=>x!==m&&x.days.some(d=>m.days.includes(d))&&mins(x.start)<mins(m.end)&&mins(m.start)<mins(x.end));w.textContent=m.start===m.end?'Inizio e fine sono uguali.':!m.days.length?'Scegli almeno un giorno.':o?'Si sovrappone a '+(o.name||'un altro pasto')+': il widget mostra quello che inizia prima.':'';w.hidden=!w.textContent};
- const time=(k,l)=>el('label',{},l,el('input',{type:'time',value:m[k],onchange(){if(this.value){m[k]=this.value;chk();save()}else this.value=m[k]}}));chk();
- return el('section',{className:'m'},el('input',{className:'nm',value:m.name,maxLength:20,placeholder:'Nome del pasto','aria-label':'Nome del pasto',id:'m'+m.id,oninput(){m.name=this.value;save()}}),
- el('div',{className:'t'},time('start','Compare alle'),time('end','Fino alle')),
- el('div',{className:'d',role:'group','aria-label':'Giorni'},...D.map(([d,c,n])=>el('button',{'aria-label':n,'aria-pressed':String(m.days.includes(d)),onclick(){m.days=m.days.includes(d)?m.days.filter(x=>x!==d):[...m.days,d];this.setAttribute('aria-pressed',m.days.includes(d));chk();save()}},c))),w,
- ...m.foods.map(f=>food(m,f)),
- el('div',{className:'r'},el('button',{onclick(){const f={id:uid(),n:'',q:'',u:'g'};m.foods.push(f);draw();save();$('f'+f.id).focus()}},'Aggiungi alimento'),el('button',{onclick(){const c=JSON.parse(JSON.stringify(m));c.id=uid();c.foods.forEach(f=>f.id=uid());plan.meals.splice(plan.meals.indexOf(m)+1,0,c);draw();save()}},'Duplica'),el('button',{className:'del',onclick(){cut(plan.meals,m,'Pasto eliminato')}},'Elimina')))};
-const draw=()=>{$('pn').value=plan.name;$('pf').value=plan.from||'';$('pw').value=plan.weeks||'';$('ms').replaceChildren(...plan.meals.map(meal))};
+const step=(msg,fn)=>{const was=copy(plan);fn();draw();save();undo(msg,()=>plan=was)};
+const from=(label,ok,go)=>{const s=el('select',{'aria-label':label,className:'cf',onchange(){if(this.value!=='')go(+this.value)}},el('option',{value:''},label),...D.filter(d=>d!==day&&ok(d)).map(d=>el('option',{value:d},cap(N[d]))));return s.options.length>1?s:null};
+const food=(m,f)=>{const l=m.foods[day],q=el('input',{value:f.q,inputMode:'decimal','aria-label':'Quantità',placeholder:'0',maxLength:6,oninput(){f.q=this.value.trim();save()}});q.disabled=f.u==='q.b.';const n=el('input',{value:f.n,maxLength:40,placeholder:'Alimento','aria-label':'Alimento',id:'f'+f.id,autocomplete:'off',oninput(){f.n=this.value;save()}});n.setAttribute('list','known');
+ return el('div',{className:'f'},n,q,el('select',{'aria-label':'Unità',onchange(){f.u=this.value;q.disabled=f.u==='q.b.';save()}},...U.map(u=>el('option',{value:u,selected:u===f.u},u))),el('button',{className:'x','aria-label':'Togli '+(f.n||'alimento'),onclick(){step('Alimento tolto',()=>l.splice(l.indexOf(f),1))}},'×'))};
+const meal=m=>{const l=m.foods[day],on=has(m,day),name=m.name||'questo pasto',h=el('h3',{},m.name||'Nuovo pasto'),tm=el('span',{},hm(m.start)+'–'+hm(m.end)),w=el('p',{className:'warn'});
+ const chk=()=>{tm.textContent=hm(m.start)+'–'+hm(m.end);const o=plan.meals.find(x=>x!==m&&mins(x.start)<mins(m.end)&&mins(m.start)<mins(x.end));w.textContent=m.start===m.end?'Inizio e fine sono uguali.':o?'Si sovrappone a '+(o.name||'un altro pasto')+': il widget mostra quello che inizia prima.':'';w.hidden=!w.textContent};chk();
+ const time=(k,t)=>el('label',{},t,el('input',{type:'time',value:m[k],onchange(){if(this.value){m[k]=this.value;chk();save()}else this.value=m[k]}}));
+ const add=()=>{const f={id:uid(),n:'',q:'',u:'g'};l.push(f);draw();save();$('f'+f.id).focus()};
+ const det=el('details',{open:open.has(m.id),ontoggle(){this.open?open.add(m.id):open.delete(m.id)}},el('summary',{},'Nome e orari'),el('label',{},'Nome del pasto',el('input',{value:m.name,maxLength:20,id:'m'+m.id,oninput(){m.name=this.value;h.textContent=m.name||'Nuovo pasto';save()}})),el('div',{className:'t'},time('start','Compare alle'),time('end','Fino alle')),w,el('p',{className:'hint'},'Valgono per tutti i giorni.'),
+  el('div',{className:'r'},on?el('button',{onclick(){step(cap(name)+' tolto da '+N[day],()=>m.off.push(day))}},'Togli solo da '+N[day]):null,el('button',{className:'del',onclick(){step('Pasto eliminato',()=>plan.meals.splice(plan.meals.indexOf(m),1))}},'Elimina da tutti i giorni')));
+ return el('section',{className:'m'},el('div',{className:'mh'},h,tm),
+  ...(on?[l.length?null:el('p',{className:'ask'},'Cosa mangi a '+name.toLowerCase()+' '+N[day]+'?'),...l.map(f=>food(m,f)),el('div',{className:'r'},el('button',{className:l.length?'':'p',onclick:add},'Aggiungi alimento'),from('Copia da…',d=>has(m,d)&&full(m,d),d=>step(cap(name)+' copiato da '+N[d],()=>m.foods[day]=fresh(m.foods[d]))))]
+  :[el('p',{className:'ask'},'Non previsto '+N[day]+'.'),el('button',{onclick(){m.off=m.off.filter(d=>d!==day);draw();save()}},'Rimetti')]),det)};
+const draw=()=>{$('pn').value=plan.name;$('pf').value=plan.from||'';$('pw').value=plan.weeks||'';$('dn').textContent=cap(N[day]);
+ $('ms').replaceChildren(...sorted().map(meal));
+ const nd=D[(D.indexOf(day)+1)%7];$('nx').textContent='Continua con '+N[nd];$('nx').onclick=()=>{day=nd;draw();$('dn').scrollIntoView()};
+ const c=from('Copia tutto da…',d=>plan.meals.some(m=>has(m,d)&&full(m,d)),d=>step(cap(N[day])+' uguale a '+N[d],()=>plan.meals.forEach(m=>{m.foods[day]=fresh(m.foods[d]);m.off=m.off.filter(x=>x!==day);if(!has(m,d))m.off.push(day)})));$('cd').replaceChildren(...(c?[c]:[]));
+ $('known').replaceChildren(...[...new Set(plan.meals.flatMap(m=>m.foods.flat().map(f=>f.n.trim())).filter(Boolean))].sort().map(v=>el('option',{value:v})));tabs()};
 $('pn').oninput=e=>{plan.name=e.target.value;save()};$('pf').onchange=e=>{plan.from=e.target.value;save()};$('pw').oninput=e=>{plan.weeks=Math.min(52,Math.max(0,parseInt(e.target.value)||0));save()};
-$('add').onclick=()=>{const m={id:uid(),name:'',start:'12:00',end:'14:00',days:[0,1,2,3,4,5,6],foods:[]};plan.meals.push(m);draw();save();$('m'+m.id).focus()};
+$('add').onclick=()=>{const m={id:uid(),name:'',start:'22:30',end:'23:30',off:[],foods:Array.from({length:7},()=>[])};plan.meals.push(m);open.add(m.id);draw();save();$('m'+m.id).focus()};
 const show=t=>{document.querySelectorAll('textarea').forEach(x=>x.remove());const a=el('textarea',{value:t,readOnly:true,rows:6,style:'width:100%;margin-top:12px;font:inherit'});$('cp').after(a);a.select()};
 $('cp').onclick=async()=>{push();const j=JSON.stringify(feed()),t='Aggiorna il widget della mia dieta (https://claude.ai/artifact/PnvYScQ5Bp4oMrUt5k7h1x): pubblica come data.json il testo qui sotto, aggiungendo "at" con l\'ora attuale in UTC. Cambia solo quel file.\n\n'+j;
  try{await navigator.clipboard.writeText(t)}catch{show(t)}synced=j;kv.set('copiato',j);head()};
 const valid=p=>p&&Array.isArray(p.meals)&&p.meals.every(m=>m&&/^\d\d:\d\d$/.test(m.start)&&/^\d\d:\d\d$/.test(m.end));
-const clean=p=>({name:String(p.name||'').slice(0,24),from:/^\d{4}-\d\d-\d\d$/.test(p.from)?p.from:'',weeks:+p.weeks||6,meals:p.meals.map(m=>({id:uid(),name:String(m.name||'').slice(0,20),start:m.start,end:m.end,days:[...(m.days||'0123456')].map(Number).filter(d=>d>=0&&d<7),foods:(m.foods||[]).map(f=>{const u=U.includes(f.u)?f.u:null,x=/^(\S+) (.+)$/.exec(f.q||'');return{id:uid(),n:String(f.n||'').slice(0,40),q:u?String(f.q||''):x?x[1]:'',u:u||(f.q==='q.b.'?'q.b.':x&&U.includes(x[2])?x[2]:'g')}})}))});
+const item=f=>{const u=U.includes(f?.u)?f.u:null,x=/^(\S+) (.+)$/.exec(f?.q||'');return{id:uid(),n:String(f?.n||'').slice(0,40),q:u?String(f.q||''):x?x[1]:'',u:u||(f?.q==='q.b.'?'q.b.':x&&U.includes(x[2])?x[2]:'g')}};
+// Legge anche i piani vecchi, dove un pasto aveva un elenco di giorni e una sola lista di alimenti.
+const clean=p=>{const out=[];for(const m of p.meals){const name=String(m.name||'').slice(0,20);
+  if(Array.isArray(m.foods?.[0])||(Array.isArray(m.off)&&Array.isArray(m.foods))){out.push({id:uid(),name,start:m.start,end:m.end,off:m.off||[],foods:Array.from({length:7},(_,d)=>(m.foods[d]||[]).map(item))});continue}
+  const days=[...(m.days??'0123456')].map(Number).filter(d=>d>=0&&d<7);let o=out.find(x=>x.name===name&&x.start===m.start&&x.end===m.end&&days.every(d=>x.off.includes(d)));
+  if(!o)out.push(o={id:uid(),name,start:m.start,end:m.end,off:[0,1,2,3,4,5,6],foods:Array.from({length:7},()=>[])});
+  for(const d of days){o.foods[d]=(m.foods||[]).map(item);o.off=o.off.filter(x=>x!==d)}}
+ return{name:String(p.name||'').slice(0,24),from:/^\d{4}-\d\d-\d\d$/.test(p.from)?p.from:'',weeks:+p.weeks||6,meals:out}};
 $('bk').onclick=async()=>{push();const f=new File([JSON.stringify({piano:plan,storico:kv.get('storico')||[]})],'dieta-copia.json',{type:'application/json'});
  try{if(navigator.canShare?.({files:[f]}))return await navigator.share({files:[f]})}catch(e){if(e.name==='AbortError')return}
  const a=el('a',{href:URL.createObjectURL(f),download:f.name});document.body.append(a);a.click();a.remove()};
 $('im').onclick=()=>$('fi').click();
 $('fi').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let o;try{o=JSON.parse(await f.text())}catch{}const p=o?.piano||o;if(!valid(p)){$('st').textContent='File non valido';scrollTo(0,0);return}
  const was=plan,wo=kv.get('storico')||[];plan=clean(p);if(Array.isArray(o.storico))kv.set('storico',o.storico.filter(x=>x&&valid(x.plan)));draw();save();olds();undo('Copia ripristinata',()=>{plan=was;kv.set('storico',wo);olds()});scrollTo(0,0)};
-const olds=()=>{const l=(kv.get('storico')||[]).map((o,i)=>[i,o]).sort((a,b)=>b[1].at-a[1].at);
- $('old').replaceChildren(...(l.length?[el('h2',{},'Piani archiviati')]:[]),...l.map(([id,o])=>el('div',{className:'a'},el('span',{},(o.plan.name||'Piano')+', archiviato il '+new Date(o.at).toLocaleDateString('it-IT')),el('button',{onclick(){const was=plan;plan=JSON.parse(JSON.stringify(o.plan));draw();save();undo('Piano ripristinato',()=>plan=was);scrollTo(0,0)}},'Riprendi'))))};
-const arch=empty=>{try{kv.set('storico',[...(kv.get('storico')||[]),{at:Date.now(),plan:JSON.parse(JSON.stringify(plan))}])}catch{$('st').textContent='Archivio non riuscito';return}
- const n=new Date();plan.from=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');plan.name='Nuovo piano';plan.weeks=plan.weeks||6;if(empty)plan.meals.forEach(m=>m.foods=[]);draw();save();olds();scrollTo(0,0)};
+const olds=()=>{const l=[...(kv.get('storico')||[])].sort((a,b)=>b.at-a.at);
+ $('old').replaceChildren(...(l.length?[el('h2',{},'Piani archiviati')]:[]),...l.map(o=>el('div',{className:'a'},el('span',{},(o.plan.name||'Piano')+', archiviato il '+new Date(o.at).toLocaleDateString('it-IT')),el('button',{onclick(){step('Piano ripristinato',()=>plan=clean(o.plan));scrollTo(0,0)}},'Riprendi'))))};
+const arch=empty=>{try{kv.set('storico',[...(kv.get('storico')||[]),{at:Date.now(),plan:copy(plan)}])}catch{$('st').textContent='Archivio non riuscito';return}
+ const n=new Date();plan.from=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');plan.name='Nuovo piano';plan.weeks=plan.weeks||6;if(empty)plan.meals.forEach(m=>m.foods=m.foods.map(()=>[]));day=1;draw();save();olds();scrollTo(0,0)};
 $('nc').onclick=()=>arch(false);$('ne').onclick=()=>arch(true);
 const T=[['Colazione','07:00','10:00'],['Spuntino','10:00','12:00'],['Pranzo','12:00','15:00'],['Merenda','15:00','18:30'],['Cena','19:00','22:30']];
-const got=kv.get('piano');plan=valid(got)?got:{name:'La mia dieta',from:'',weeks:6,meals:T.map(([name,start,end])=>({id:uid(),name,start,end,days:[0,1,2,3,4,5,6],foods:[]}))};
+const got=kv.get('piano');plan=clean(valid(got)?got:{name:'La mia dieta',weeks:6,meals:T.map(([name,start,end])=>({name,start,end}))});
 synced=kv.get('copiato');$('app').hidden=false;$('st').textContent='';$('inst').hidden=!!(navigator.standalone||matchMedia('(display-mode: standalone)').matches);
 draw();head();olds();setInterval(head,30000);navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
